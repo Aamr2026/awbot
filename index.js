@@ -1,7 +1,8 @@
+
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const http = require('http');
 
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const PHONE = '966542904776';
 
 const PORT = process.env.PORT || 3000;
 http.createServer((req, res) => {
@@ -21,8 +22,18 @@ async function start() {
 
   sock.ev.on('creds.update', saveCreds);
 
+  if (!sock.authState.creds.registered) {
+    setTimeout(async () => {
+      try {
+        const code = await sock.requestPairingCode(PHONE);
+        console.log('=== PAIRING CODE: ' + code + ' ===');
+      } catch (e) {
+        console.log('Pairing error:', e.message);
+      }
+    }, 3000);
+  }
+
   sock.ev.on('connection.update', (u) => {
-    if (u.qr) console.log('QR:', u.qr);
     if (u.connection === 'open') console.log('Connected - البوت شغال ✅');
     if (u.connection === 'close' && u.lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut) start();
   });
@@ -30,10 +41,11 @@ async function start() {
   sock.ev.on('messages.upsert', async (n) => {
     const msg = n.messages[0];
     if (!msg.message || msg.key.fromMe) return;
-    const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
-    if (text) {
-      await delay(2);
-      await sock.sendMessage(msg.key.remoteJid, { text: 'السلام' });
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
+    console.log('Received:', text);
+    if (text.includes('المروج')) {
+      await sock.sendMessage(msg.key.remoteJid, { text: 'القنص تم' }, { quoted: msg });
+      console.log('تم الرد على المروج ✅');
     }
   });
 }
