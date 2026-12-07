@@ -11,7 +11,7 @@ http.createServer((req, res) => {
 }).listen(PORT, () => console.log('Server on ' + PORT));
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState('auth3');
+  const { state, saveCreds } = await useMultiFileAuthState('auth4');
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({
     version,
