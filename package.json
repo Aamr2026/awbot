@@ -4,7 +4,8 @@
   "main": "index.js",
   "scripts": { "start": "node index.js" },
   "dependencies": {
-    "@whiskeysockets/baileys": "latest",
-    "qrcode-terminal": "^0.12.0"
+    "@whiskeysockets/baileys": "6.7.18",
+    "qrcode-terminal": "^0.12.0",
+    "pino": "^9.3.2"
   }
 }
