@@ -2,7 +2,7 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const http = require('http');
 
-const PHONE = '966510078101';
+const PHONE = '966542904776';
 
 const PORT = process.env.PORT || 3000;
 http.createServer((req, res) => {
