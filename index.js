@@ -4,7 +4,7 @@ const pino = require('pino');
 const PHONE = '966542904776';
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState('auth');
+  const { state, saveCreds } = await useMultiFileAuthState('auth777');
   const sock = makeWASocket({
     auth: state,
     logger: pino({ level: 'silent' }),
