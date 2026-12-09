@@ -4,7 +4,7 @@ const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion 
 const P = require('pino');
 async function start(){
 const { version } = await fetchLatestBaileysVersion();
-const { state, saveCreds } = await useMultiFileAuthState('auth888');
+const { state, saveCreds } = await useMultiFileAuthState('auth777');
 const sock = makeWASocket({ version, auth: state, logger: P({level:'silent'}), browser: ['Chrome','Windows','10'] });
 sock.ev.on('creds.update', saveCreds);
 sock.ev.on('connection.update', (u)=>{
@@ -16,8 +16,8 @@ if(!state.creds.registered){
 const tryCode = async()=>{
 try{
 const code = await sock.requestPairingCode('966542904776');
-console.log('=== PAIRING CODE: '+code+' ===');
-}catch(e){ console.log('بحاول مرة ثانية...', e.message); setTimeout(tryCode, 10000); }
+console.log('=== الكود الجديد: '+code+' ادخله الحين بسرعة ===');
+}catch(e){ console.log('بحاول مرة ثانية...'); setTimeout(tryCode, 15000); }
 };
 setTimeout(tryCode, 5000);
 }
