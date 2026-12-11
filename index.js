@@ -1,11 +1,27 @@
-
-const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+{
+  "name": "awbot",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "latest",
+    "pino": "latest"
+  }
+}const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+const pino = require('pino')
 const http = require('http')
 http.createServer((req, res) => res.end('Bot is running')).listen(process.env.PORT || 3000)
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info')
-  const sock = makeWASocket({ auth: state, printQRInTerminal: false })
+  const sock = makeWASocket({
+    auth: state,
+    printQRInTerminal: false,
+    logger: pino({ level: 'silent' }),
+    browser: ['Chrome', 'Chrome', '1.0']
+  })
   sock.ev.on('creds.update', saveCreds)
 
   let asked = false
