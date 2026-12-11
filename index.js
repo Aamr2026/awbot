@@ -1,15 +1,5 @@
-{
-  "name": "awbot",
-  "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "start": "node index.js"
-  },
-  "dependencies": {
-    "@whiskeysockets/baileys": "latest",
-    "pino": "latest"
-  }
-}const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+
+const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
 const pino = require('pino')
 const http = require('http')
 http.createServer((req, res) => res.end('Bot is running')).listen(process.env.PORT || 3000)
@@ -28,7 +18,6 @@ async function start() {
   sock.ev.on('connection.update', async (u) => {
     console.log('CONNECTION:', u.connection)
     if (u.connection === 'open') console.log('CONNECTED - تم الربط')
-
     if (!sock.authState.creds.registered && !asked && u.connection === 'connecting') {
       asked = true
       await new Promise(r => setTimeout(r, 3000))
