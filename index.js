@@ -1,4 +1,3 @@
-
 const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
 const pino = require('pino')
 const http = require('http')
@@ -26,14 +25,15 @@ async function start() {
         console.log('PAIRING_CODE_START')
         console.log(code)
         console.log('PAIRING_CODE_END')
+        console.log('الكود ده شغال لمدة دقيقة، الحقه')
       } catch (e) {
         console.log('PAIRING_FAILED', e.message)
-        asked = false
       }
     }
+    // متعملش ريستارت بسرعة، استنى 70 ثانية
     if (u.connection === 'close') {
-      console.log('CLOSED - هعيد التشغيل')
-      setTimeout(start, 5000)
+      console.log('CLOSED - هستنى 70 ثانية قبل ما اعمل كود جديد')
+      setTimeout(start, 70000)
     }
   })
 
