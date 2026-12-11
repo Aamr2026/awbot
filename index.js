@@ -1,3 +1,4 @@
+
 const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
 const http = require('http')
 
@@ -9,14 +10,25 @@ async function start() {
   sock.ev.on('creds.update', saveCreds)
 
   if (!sock.authState.creds.registered) {
-    const code = await sock.requestPairingCode('966510078101')
-    console.log('PAIRING_CODE_START')
-    console.log(code)
-    console.log('PAIRING_CODE_END')
+    await new Promise(r => setTimeout(r, 8000))
+    try {
+      const code = await sock.requestPairingCode('966510078101')
+      console.log('PAIRING_CODE_START')
+      console.log(code)
+      console.log('PAIRING_CODE_END')
+    } catch (e) {
+      console.log('PAIRING_ERROR_RETRY', e.message)
+      await new Promise(r => setTimeout(r, 5000))
+      const code2 = await sock.requestPairingCode('966510078101')
+      console.log('PAIRING_CODE_START')
+      console.log(code2)
+      console.log('PAIRING_CODE_END')
+    }
   }
 
   sock.ev.on('connection.update', (u) => {
     if (u.connection === 'open') console.log('CONNECTED - تم الربط')
+    if (u.connection === 'close') console.log('CLOSED - اعمل Deploy تاني')
   })
 
   sock.ev.on('messages.upsert', async ({ messages }) => {
