@@ -1,5 +1,7 @@
-
 const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
+const http = require('http')
+
+http.createServer((req, res) => res.end('Bot is running')).listen(process.env.PORT || 3000)
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info')
@@ -17,7 +19,7 @@ async function start() {
     if (u.connection === 'open') console.log('CONNECTED - تم الربط')
   })
 
-  sock.ev.on('messages.upsert', async ({messages}) => {
+  sock.ev.on('messages.upsert', async ({ messages }) => {
     const m = messages[0]
     if (!m.message || m.key.fromMe) return
     const text = m.message.conversation || m.message.extendedTextMessage?.text || ''
