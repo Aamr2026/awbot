@@ -1,9 +1,9 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys')
-const pino = require('pino')
+
+const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
 
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info')
-  const sock = makeWASocket({ auth: state, logger: pino({level:'silent'}), printQRInTerminal: false })
+  const sock = makeWASocket({ auth: state, printQRInTerminal: false })
   sock.ev.on('creds.update', saveCreds)
 
   if (!sock.authState.creds.registered) {
@@ -15,7 +15,6 @@ async function start() {
 
   sock.ev.on('connection.update', (u) => {
     if (u.connection === 'open') console.log('CONNECTED - تم الربط')
-    if (u.connection === 'close') console.log('CLOSED')
   })
 
   sock.ev.on('messages.upsert', async ({messages}) => {
