@@ -1,49 +1,74 @@
-const { default: makeWASocket, useMultiFileAuthState } = require('@whiskeysockets/baileys')
-const pino = require('pino')
-const http = require('http')
-http.createServer((req, res) => res.end('Bot is running')).listen(process.env.PORT || 3000)
 
-async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState('auth_info')
-  const sock = makeWASocket({
-    auth: state,
-    printQRInTerminal: false,
+const express = require('express');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
+const pino = require('pino');
+
+const app = express();
+const PORT = process.env.PORT || 10000;
+
+app.get('/', (req, res) => { res.send('Bot is Running - AWBOT-1'); });
+app.listen(PORT, () => console.log('Server running on port ' + PORT));
+
+let sock = null;
+let isConnected = false;
+let lastCodeTime = 0;
+
+async function startBot() {
+  const { state, saveCreds } = await useMultiFileAuthState('./auth');
+  sock = makeWASocket({
     logger: pino({ level: 'silent' }),
-    browser: ['Chrome', 'Chrome', '1.0']
-  })
-  sock.ev.on('creds.update', saveCreds)
-
-  let asked = false
-  sock.ev.on('connection.update', async (u) => {
-    console.log('CONNECTION:', u.connection)
-    if (u.connection === 'open') console.log('CONNECTED - تم الربط')
-    if (!sock.authState.creds.registered && !asked && u.connection === 'connecting') {
-      asked = true
-      await new Promise(r => setTimeout(r, 3000))
-      try {
-        const code = await sock.requestPairingCode('966510078101')
-        console.log('PAIRING_CODE_START')
-        console.log(code)
-        console.log('PAIRING_CODE_END')
-        console.log('الكود ده شغال لمدة دقيقة، الحقه')
-      } catch (e) {
-        console.log('PAIRING_FAILED', e.message)
-      }
+    auth: state,
+    browser: Browsers.macOS('Chrome'),
+    printQRInTerminal: false,
+  });
+  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect } = update;
+    if (connection === 'open') {
+      isConnected = true;
+      console.log('✅ تم الربط بنجاح - CONNECTED');
     }
-    // متعملش ريستارت بسرعة، استنى 70 ثانية
-    if (u.connection === 'close') {
-      console.log('CLOSED - هستنى 70 ثانية قبل ما اعمل كود جديد')
-      setTimeout(start, 70000)
+    if (connection === 'close') {
+      isConnected = false;
+      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      console.log('Connection Closed, Reconnecting...', shouldReconnect);
+      if (shouldReconnect) setTimeout(startBot, 5000);
     }
-  })
-
-  sock.ev.on('messages.upsert', async ({ messages }) => {
-    const m = messages[0]
-    if (!m.message || m.key.fromMe) return
-    const text = m.message.conversation || m.message.extendedTextMessage?.text || ''
-    if (text.includes('المروج')) {
-      await sock.sendMessage(m.key.remoteJid, { text: 'تم' })
-    }
-  })
+  });
+  if (!sock.authState.creds.registered) {
+    await requestCodeWithDelay();
+  }
 }
-start()
+
+async function requestCodeWithDelay() {
+  const phone = process.env.PHONE_NUMBER;
+  if (!phone) { console.log('❌ حط رقمك في PHONE_NUMBER في Render'); return; }
+  if (isConnected) return;
+  try {
+    const now = Date.now();
+    const passed = now - lastCodeTime;
+    if (passed < 60000 && lastCodeTime !== 0) {
+      const wait = 60000 - passed;
+      console.log(`⏳ استنى ${Math.ceil(wait / 1000)} ثانية قبل الكود الجديد...`);
+      await new Promise(r => setTimeout(r, wait));
+    }
+    const code = await sock.requestPairingCode(phone);
+    lastCodeTime = Date.now();
+    console.log('====================================');
+    console.log('🔥 كود الربط بتاعك - انسخه بسرعة');
+    console.log('📱 الرقم: ' + phone);
+    console.log('🔑 الكود: ' + code);
+    console.log('⏰ الكود ده هيقعد 60 ثانية كاملة');
+    console.log('====================================');
+    setTimeout(() => {
+      if (!isConnected) {
+        console.log('⌛ الكود القديم خلص، هطلع كود جديد...');
+        requestCodeWithDelay();
+      }
+    }, 60000);
+  } catch (err) {
+    console.log('❌ خطأ في طلب الكود:', err.message);
+    setTimeout(requestCodeWithDelay, 60000);
+  }
+}
+startBot();
