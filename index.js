@@ -1,3 +1,4 @@
+
 const express = require('express');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
 const pino = require('pino');
@@ -5,14 +6,12 @@ const pino = require('pino');
 const app = express();
 const PORT = process.env.PORT || 10000;
 
-app.get('/', (req, res) => { res.send('Bot is Running - AWBOT-1'); });
+app.get('/', (req, res) => { res.send('Bot is Running'); });
 app.listen(PORT, () => console.log('Server running on port ' + PORT));
 
 let sock = null;
 let isConnected = false;
 let lastCodeTime = 0;
-
-// الرقم محطوط هنا على طول - مش محتاج Environment
 const phone = "966510078101";
 
 async function startBot() {
@@ -28,12 +27,12 @@ async function startBot() {
     const { connection, lastDisconnect } = update;
     if (connection === 'open') {
       isConnected = true;
-      console.log('✅ تم الربط بنجاح - CONNECTED');
+      console.log('CONNECTED SUCCESS');
     }
     if (connection === 'close') {
       isConnected = false;
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log('Connection Closed, Reconnecting...', shouldReconnect);
+      console.log('Connection Closed Reconnecting ' + shouldReconnect);
       if (shouldReconnect) setTimeout(startBot, 5000);
     }
   });
@@ -49,13 +48,25 @@ async function requestCodeWithDelay() {
     const passed = now - lastCodeTime;
     if (passed < 60000 && lastCodeTime !== 0) {
       const wait = 60000 - passed;
-      console.log(`⏳ استنى ${Math.ceil(wait / 1000)} ثانية قبل الكود الجديد...`);
+      console.log('Wait ' + Math.ceil(wait / 1000) + ' sec before new code');
       await new Promise(r => setTimeout(r, wait));
     }
     const code = await sock.requestPairingCode(phone);
     lastCodeTime = Date.now();
-    console.log('====================================');
-    console.log('🔥 كود الربط بتاعك - انسخه بسرعة');
-    console.log('📱 الرقم: ' + phone);
-    console.log('🔑 الكود: ' + code);
-    console.log('⏰ الكود ده هي
+    console.log('====================');
+    console.log('PHONE: ' + phone);
+    console.log('PAIRING CODE: ' + code);
+    console.log('CODE VALID FOR 60 SECONDS');
+    console.log('====================');
+    setTimeout(() => {
+      if (!isConnected) {
+        console.log('Old code expired, requesting new code');
+        requestCodeWithDelay();
+      }
+    }, 60000);
+  } catch (err) {
+    console.log('Error requesting code: ' + err.message);
+    setTimeout(requestCodeWithDelay, 60000);
+  }
+}
+startBot();
