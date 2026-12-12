@@ -14,7 +14,7 @@ const phone = "966542904776";
 
 async function startBot() {
   if (sock && isConnected) return;
-  const { state, saveCreds } = await useMultiFileAuthState('./auth2');
+  const { state, saveCreds } = await useMultiFileAuthState('./auth3');
   sock = makeWASocket({
     logger: pino({ level: 'silent' }),
     auth: state,
