@@ -1,4 +1,3 @@
-
 const express = require('express');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
 const pino = require('pino');
@@ -12,6 +11,9 @@ app.listen(PORT, () => console.log('Server running on port ' + PORT));
 let sock = null;
 let isConnected = false;
 let lastCodeTime = 0;
+
+// الرقم محطوط هنا على طول - مش محتاج Environment
+const phone = "966510078101";
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('./auth');
@@ -41,8 +43,6 @@ async function startBot() {
 }
 
 async function requestCodeWithDelay() {
-  const phone = process.env.PHONE_NUMBER;
-  if (!phone) { console.log('❌ حط رقمك في PHONE_NUMBER في Render'); return; }
   if (isConnected) return;
   try {
     const now = Date.now();
@@ -58,17 +58,4 @@ async function requestCodeWithDelay() {
     console.log('🔥 كود الربط بتاعك - انسخه بسرعة');
     console.log('📱 الرقم: ' + phone);
     console.log('🔑 الكود: ' + code);
-    console.log('⏰ الكود ده هيقعد 60 ثانية كاملة');
-    console.log('====================================');
-    setTimeout(() => {
-      if (!isConnected) {
-        console.log('⌛ الكود القديم خلص، هطلع كود جديد...');
-        requestCodeWithDelay();
-      }
-    }, 60000);
-  } catch (err) {
-    console.log('❌ خطأ في طلب الكود:', err.message);
-    setTimeout(requestCodeWithDelay, 60000);
-  }
-}
-startBot();
+    console.log('⏰ الكود ده هي
