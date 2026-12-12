@@ -12,7 +12,7 @@ app.listen(PORT, () => console.log('Server running on port ' + PORT));
 let sock = null;
 let isConnected = false;
 let lastCodeTime = 0;
-const phone = "966510078101";
+const phone = "966542904776";
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('./auth');
