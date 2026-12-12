@@ -11,7 +11,7 @@ let codeRequested = false;
 const phone = "966542904776";
 async function startBot() {
   if (sock) return;
-  const { state, saveCreds } = await useMultiFileAuthState('./auth4');
+  const { state, saveCreds } = await useMultiFileAuthState('./auth5');
   sock = makeWASocket({ logger: pino({ level: 'silent' }), auth: state, browser: Browsers.macOS('Chrome'), printQRInTerminal: false });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async (update) => {
