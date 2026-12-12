@@ -1,3 +1,4 @@
+
 const express = require('express');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
 const pino = require('pino');
@@ -35,23 +36,25 @@ async function startBot() {
       console.log('Connection Closed Reconnecting ' + shouldReconnect);
       if (shouldReconnect) setTimeout(startBot, 10000);
     }
+    if (connection === 'connecting') {
+      if (!sock.authState.creds.registered && !isRequesting && !isConnected) {
+        await requestCodeWithDelay();
+      }
+    }
   });
-  if (!sock.authState.creds.registered) {
-    await requestCodeWithDelay();
-  }
 }
 
 async function requestCodeWithDelay() {
   if (isConnected || isRequesting) return;
   isRequesting = true;
   try {
-    await new Promise(r => setTimeout(r, 5000));
+    await new Promise(r => setTimeout(r, 3000));
     const code = await sock.requestPairingCode(phone);
-    console.log('===================');
+    console.log('====================');
     console.log('PHONE: ' + phone);
     console.log('PAIRING CODE: ' + code);
     console.log('CODE VALID FOR 60 SECONDS');
-    console.log('===================');
+    console.log('====================');
     isRequesting = false;
     setTimeout(() => {
       if (!isConnected) requestCodeWithDelay();
@@ -59,7 +62,7 @@ async function requestCodeWithDelay() {
   } catch (err) {
     console.log('Error requesting code: ' + err.message);
     isRequesting = false;
-    setTimeout(requestCodeWithDelay, 90000);
   }
 }
+
 startBot();
