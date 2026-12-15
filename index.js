@@ -20,7 +20,16 @@ async function startBot() {
   });
 
   sock.ev.on('creds.update', saveCreds);
-
+sock.ev.on('messages.upsert', async ({ messages }) => {
+  try {
+    const msg = messages[0];
+    if (!msg.message || msg.key.fromMe) return;
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || "";
+    if (text.includes("المروج")) {
+      await sock.sendMessage(msg.key.remoteJid, { text: "تم قبل الاشعار" });
+    }
+  } catch (e) { console.log(e.message); }
+});
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update;
 
