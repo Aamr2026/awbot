@@ -1,6 +1,7 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const fs = require('fs');
+require('http').createServer((req,res)=>res.end('bot running')).listen(process.env.PORT || 10000);
 
 if (process.env.SESSION_ID && process.env.SESSION_ID != 'empty') {
   try {
@@ -33,16 +34,12 @@ async function startBot() {
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update;
-
     if (connection === 'close') {
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log('connection closed, reconnecting:', shouldReconnect);
       if (shouldReconnect) startBot();
     } else if (connection === 'open') {
       console.log('Connected to WhatsApp!');
     }
-
-    // طلب كود الربط مرة وحدة بس
     if (!sock.authState.creds.registered && !pairingRequested) {
       pairingRequested = true;
       setTimeout(async () => {
@@ -59,15 +56,8 @@ async function startBot() {
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const msg = messages[0];
     if (!msg || !msg.message || msg.key.fromMe) return;
-
-    const text = msg.message.conversation
-      || msg.message.extendedTextMessage?.text
-      || msg.message.imageMessage?.caption
-      || msg.message.videoMessage?.caption
-      || "";
-
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || msg.message.imageMessage?.caption || msg.message.videoMessage?.caption || "";
     if (!text) return;
-
     if (text.includes("المروج")) {
       await sock.sendMessage(msg.key.remoteJid, { text: "تم" });
     }
