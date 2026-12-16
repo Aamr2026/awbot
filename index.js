@@ -1,13 +1,10 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const fs = require('fs');
-require('http').createServer((req,res)=>res.end('bot running')).listen(process.env.PORT || 10000);
+require('http').createServer((req,res)=>res.end('ok')).listen(process.env.PORT || 10000);
 
 if (process.env.SESSION_ID && process.env.SESSION_ID != 'empty') {
-  try {
-    fs.mkdirSync('auth', { recursive: true });
-    fs.writeFileSync('auth/creds.json', Buffer.from(process.env.SESSION_ID, 'base64').toString());
-  } catch {}
+  try { fs.mkdirSync('auth', { recursive: true }); fs.writeFileSync('auth/creds.json', Buffer.from(process.env.SESSION_ID, 'base64').toString()); } catch {}
 }
 
 async function startBot() {
@@ -18,50 +15,22 @@ async function startBot() {
     browser: ['awbot', 'Chrome', '1.0.0'],
     syncFullHistory: false,
     markOnlineOnConnect: false,
-    generateHighQualityLinkPreview: false
+    generateHighQualityLinkPreview: false,
+    fireInitQueries: false,
+    shouldSyncHistoryMessage: () => false,
+    keepAliveIntervalMs: 5000,
+    connectTimeoutMs: 5000,
+    retryRequestDelayMs: 100,
+    maxMsgRetryCount: 0,
+    getMessage: async () => undefined
   });
 
-  let pairingRequested = false;
+  let pairingSent = false;
+  sock.ev.on('creds.update', saveCreds);
 
-  sock.ev.on('creds.update', async () => {
-    await saveCreds();
-    try {
-      if (fs.existsSync('auth/creds.json')) {
-        console.log('NEW_SESSION_ID:' + Buffer.from(fs.readFileSync('auth/creds.json', 'utf-8')).toString('base64'));
-      }
-    } catch {}
-  });
-
-  sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect } = update;
-    if (connection === 'close') {
-      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      if (shouldReconnect) startBot();
-    } else if (connection === 'open') {
-      console.log('Connected to WhatsApp!');
-    }
-    if (!sock.authState.creds.registered && !pairingRequested) {
-      pairingRequested = true;
+  sock.ev.on('connection.update', (u) => {
+    if (u.connection === 'close' && u.lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut) startBot();
+    if (!sock.authState.creds.registered && !pairingSent) {
+      pairingSent = true;
       setTimeout(async () => {
-        try {
-          const code = await sock.requestPairingCode('966542904776');
-          console.log('PAIRING_CODE:' + code);
-        } catch (e) {
-          console.log('pairing error', e.message);
-        }
-      }, 3000);
-    }
-  });
-
-  sock.ev.on('messages.upsert', async ({ messages }) => {
-    const msg = messages[0];
-    if (!msg || !msg.message || msg.key.fromMe) return;
-    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || msg.message.imageMessage?.caption || msg.message.videoMessage?.caption || "";
-    if (!text) return;
-    if (text.includes("المروج")) {
-      await sock.sendMessage(msg.key.remoteJid, { text: "تم" });
-    }
-  });
-}
-
-startBot();
+        try { const code = await sock.requestPairingCode('966542904776'); console.log('PAIRING_CODE:' + code); }
