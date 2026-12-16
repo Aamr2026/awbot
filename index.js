@@ -20,6 +20,8 @@ async function startBot() {
     generateHighQualityLinkPreview: false
   });
 
+  let pairingRequested = false;
+
   sock.ev.on('creds.update', async () => {
     await saveCreds();
     try {
@@ -31,6 +33,7 @@ async function startBot() {
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update;
+
     if (connection === 'close') {
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log('connection closed, reconnecting:', shouldReconnect);
@@ -38,9 +41,21 @@ async function startBot() {
     } else if (connection === 'open') {
       console.log('Connected to WhatsApp!');
     }
+
+    // طلب كود الربط مرة وحدة بس
+    if (!sock.authState.creds.registered && !pairingRequested) {
+      pairingRequested = true;
+      setTimeout(async () => {
+        try {
+          const code = await sock.requestPairingCode('966542904776');
+          console.log('PAIRING_CODE:' + code);
+        } catch (e) {
+          console.log('pairing error', e.message);
+        }
+      }, 3000);
+    }
   });
 
-  // الرد على المروج
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const msg = messages[0];
     if (!msg || !msg.message || msg.key.fromMe) return;
@@ -53,7 +68,6 @@ async function startBot() {
 
     if (!text) return;
 
-    // أي رسالة فيها المروج يرد فورا تم
     if (text.includes("المروج")) {
       await sock.sendMessage(msg.key.remoteJid, { text: "تم" });
     }
